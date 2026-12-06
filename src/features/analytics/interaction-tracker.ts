@@ -1,5 +1,8 @@
 import { API_URL } from "../../shared/api"
 
+const TRACKING_WHATSAPP_PROMO =
+  import.meta.env.VITE_TRACKING_WHATSAPP_PROMO_ENABLED === "true"
+
 export type InteraccionClick = {
   boton: string
   pantalla: string
@@ -31,6 +34,7 @@ function leerClick(el: HTMLElement): InteraccionClick | null {
 }
 
 export function encolarInteraccion(evento: InteraccionClick): void {
+  if (!TRACKING_WHATSAPP_PROMO) return
   cola.push(evento)
   if (cola.length >= MAX_BATCH) {
     void vaciarCola()
@@ -74,7 +78,7 @@ function onClick(ev: MouseEvent): void {
 }
 
 export function initInteractionTracker(): void {
-  if (instalado || typeof window === "undefined") return
+  if (!TRACKING_WHATSAPP_PROMO || instalado || typeof window === "undefined") return
   instalado = true
   document.addEventListener("click", onClick, true)
   window.addEventListener("pagehide", () => {

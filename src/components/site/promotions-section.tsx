@@ -33,6 +33,7 @@ export function PromotionsSection({
   }, [])
 
   const list = promotions.filter((p) => isPublic(p, today))
+  const trackingPromo = import.meta.env.VITE_TRACKING_WHATSAPP_PROMO_ENABLED === "true"
 
   return (
     <section className="relative overflow-hidden bg-plum-soft py-20" aria-labelledby="promos">
@@ -71,9 +72,13 @@ export function PromotionsSection({
                         href={waLink(whatsapp, `Hola, quiero participar en: ${p.title}`)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        data-track-click="whatsapp_promo"
-                        data-track-screen="home"
-                        data-track-promo-id={p.id}
+                        {...(trackingPromo
+                          ? {
+                              "data-track-click": "whatsapp_promo",
+                              "data-track-screen": "home",
+                              "data-track-promo-id": p.id,
+                            }
+                          : {})}
                         className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1FA855] px-6 py-3.5 font-bold text-white transition hover:brightness-110"
                       >
                         <MessageCircle className="size-5" aria-hidden /> Quiero participar
