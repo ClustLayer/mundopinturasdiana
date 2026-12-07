@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react"
-import { Download } from "lucide-react"
+import { Download, Eye } from "lucide-react"
 import { ArqueoPreviewModal } from "../components/panel/arqueo-preview"
 import { Empty, FieldLabel, Modal, Pager, btnGhost, btnPrimary, input } from "../components/panel/kit"
 import { parseCuadre } from "../features/caja/parse-cuadre"
@@ -160,16 +160,12 @@ export function PanelHistorialArqueosPage() {
               <th className="text-right">Esperado</th>
               <th className="text-right">Contado</th>
               <th className="text-right">Diferencia</th>
-              <th className="pl-4">Estado</th>
+              <th className="pl-4 text-center">Acciones</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-plum/10">
             {items.map((h) => (
-              <tr
-                key={h.id_reporte_diario}
-                className="cursor-pointer hover:bg-plum-soft/40"
-                onClick={() => void abrirDetalle(h.id_reporte_diario)}
-              >
+              <tr key={h.id_reporte_diario} className="hover:bg-plum-soft/40">
                 <td className="py-2.5 pl-3 font-semibold">{h.fecha}</td>
                 <td>{h.sede}</td>
                 <td className="text-right">{money(h.base_inicial)}</td>
@@ -177,7 +173,47 @@ export function PanelHistorialArqueosPage() {
                 <td className="text-right">{money(h.efectivo_esperado)}</td>
                 <td className="text-right">{money(h.efectivo_declarado)}</td>
                 <td className={`text-right font-bold ${Number(h.diferencia) === 0 ? "text-emerald-700" : "text-rose-600"}`}>{money(h.diferencia)}</td>
-                <td className="pl-4 font-semibold uppercase text-xs">{h.estado}</td>
+                <td className="pl-4">
+                  <div className="flex items-center justify-center gap-2">
+                    <button
+                      type="button"
+                      className="rounded-lg border border-plum/15 p-2 text-plum hover:bg-plum-soft"
+                      title="Ver detalle"
+                      aria-label="Ver detalle del arqueo"
+                      onClick={() => void abrirDetalle(h.id_reporte_diario)}
+                    >
+                      <Eye size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      className="rounded-lg border border-plum/15 p-2 text-plum hover:bg-plum-soft"
+                      title="Descargar PDF"
+                      aria-label="Descargar PDF del arqueo"
+                      onClick={async () => {
+                        setPreviewId(h.id_reporte_diario)
+                        setPdfBusy(true)
+                        try {
+                          const r = await api(`/api/v1/caja/historial/${h.id_reporte_diario}/pdf/`, { timeoutMs: 90_000 })
+                          if (!r.ok) {
+                            toast((await mensajeDe(r)) || "No se pudo generar el PDF.")
+                            return
+                          }
+                          const blob = await r.blob()
+                          const a = document.createElement("a")
+                          a.href = URL.createObjectURL(blob)
+                          a.download = `arqueo-${h.fecha}.pdf`
+                          document.body.appendChild(a)
+                          a.click()
+                          a.remove()
+                        } finally {
+                          setPdfBusy(false)
+                        }
+                      }}
+                    >
+                      <Download size={16} />
+                    </button>
+                  </div>
+                </td>
               </tr>
             ))}
           </tbody>

@@ -29,6 +29,17 @@ type ReporteListo = ReporteAnalitica & {
   inventario?: Record<string, unknown>
   devoluciones?: Record<string, unknown>
   artisticos?: Record<string, unknown>
+  tipos_excluidos_venta?: {
+    id_tipo_producto: number
+    referencia: string
+    titulo: string
+    valor: number
+    unidades: number
+    facturas: number
+    porMes: { etiqueta: string; valor?: number; unidades?: number }[]
+    top: { etiqueta: string; valor: number }[]
+    bottom: { etiqueta: string; valor: number }[]
+  }[]
   eventos?: { nombre?: string; titulo?: string }[]
   buckets?: { etiqueta?: string; eventos?: string[] }[]
 }
@@ -131,6 +142,7 @@ export function PanelAnaliticaPage() {
   const inv = listo?.inventario ?? {}
   const dev = listo?.devoluciones ?? {}
   const art = listo?.artisticos ?? {}
+  const tiposExcl = listo?.tipos_excluidos_venta ?? []
   const sitio = listo?.sitio ?? {}
   const sitioBloqueado = sitio.estado === "bloqueado" || sitio.estado === "no_disponible"
 
@@ -499,53 +511,46 @@ export function PanelAnaliticaPage() {
         </Section>
       )}
 
-      {listo && (
-        <Section title="Productos artísticos" blurb="Se facturan pero no suman a las ventas ni a los indicadores de arriba.">
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Stat l="Valor facturado" v={cop(Number(art.valor ?? 0))} />
-            <Stat l="Unidades" v={num(Number(art.unidades ?? 0))} />
-            <Stat l="Facturas con artísticos" v={num(Number(art.facturas ?? 0))} />
-          </div>
-          <div className="grid gap-5 lg:grid-cols-2">
-            <ChartCard title="Unidades y valor por mes" caption="Valor facturado y unidades de artísticos.">
-              <div className="space-y-4">
-                <VBars
-                  labels={labelsFromSeries(art.porMes as SeriePeriodo[])}
-                  series={[
-                    {
-                      name: "Valor",
-                      color: C.magenta,
-                      values: ((art.porMes as { valor?: number }[]) ?? []).map((b) => b.valor ?? 0),
-                    },
-                  ]}
-                  label="Valor artísticos"
-                />
-                <VBars
-                  labels={labelsFromSeries(art.porMes as SeriePeriodo[])}
-                  format={num}
-                  axis={num}
-                  series={[
-                    {
-                      name: "Unidades",
-                      color: C.cyan,
-                      values: ((art.porMes as { unidades?: number }[]) ?? []).map((b) => b.unidades ?? 0),
-                    },
-                  ]}
-                  label="Unidades artísticos"
-                />
-              </div>
-            </ChartCard>
-            <div className="space-y-5">
-              <ChartCard title="Más vendidos" caption="Artísticos con más unidades.">
-                <HBars items={toKV(art.top as { etiqueta: string; valor: number }[])} color={C.magenta} empty="No hubo artísticos vendidos." format={(n) => `${num(n)} u.`} />
-              </ChartCard>
-              <ChartCard title="Menos vendidos" caption="Artísticos con menor salida.">
-                <HBars items={toKV(art.bottom as { etiqueta: string; valor: number }[])} color={C.sun} empty="No hubo artísticos vendidos." format={(n) => `${num(n)} u.`} />
-              </ChartCard>
+      {listo &&
+        (tiposExcl.length ? tiposExcl : art.valor || art.unidades ? [{ referencia: "ARTISTICOS", titulo: "PRODUCTOS ARTISTICOS", valor: art.valor, unidades: art.unidades, facturas: art.facturas, porMes: art.porMes, top: art.top, bottom: art.bottom }] : []).map((sec) => (
+          <Section
+            key={String("id_tipo_producto" in sec ? sec.id_tipo_producto : sec.referencia)}
+            title={sec.titulo || `PRODUCTOS ${sec.referencia}`}
+            blurb="Se facturan pero no suman a ventas ni a los indicadores principales (tipo con «Afecta venta diaria» desactivado)."
+          >
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Stat l="Valor facturado" v={cop(Number(sec.valor ?? 0))} />
+              <Stat l="Unidades" v={num(Number(sec.unidades ?? 0))} />
+              <Stat l={`Facturas con ${sec.referencia}`} v={num(Number(sec.facturas ?? 0))} />
             </div>
-          </div>
-        </Section>
-      )}
+            <div className="grid gap-5 lg:grid-cols-2">
+              <ChartCard title="Unidades y valor por mes" caption={`Valor y unidades de ${sec.referencia}.`}>
+                <div className="space-y-4">
+                  <VBars
+                    labels={labelsFromSeries(sec.porMes as SeriePeriodo[])}
+                    series={[{ name: "Valor", color: C.magenta, values: ((sec.porMes as { valor?: number }[]) ?? []).map((b) => b.valor ?? 0) }]}
+                    label={`Valor ${sec.referencia}`}
+                  />
+                  <VBars
+                    labels={labelsFromSeries(sec.porMes as SeriePeriodo[])}
+                    format={num}
+                    axis={num}
+                    series={[{ name: "Unidades", color: C.cyan, values: ((sec.porMes as { unidades?: number }[]) ?? []).map((b) => b.unidades ?? 0) }]}
+                    label={`Unidades ${sec.referencia}`}
+                  />
+                </div>
+              </ChartCard>
+              <div className="space-y-5">
+                <ChartCard title="Más vendidos" caption="Mayor salida en unidades.">
+                  <HBars items={toKV(sec.top as { etiqueta: string; valor: number }[])} color={C.magenta} empty="Sin ventas en el periodo." format={(n) => `${num(n)} u.`} />
+                </ChartCard>
+                <ChartCard title="Menos vendidos" caption="Menor salida en unidades.">
+                  <HBars items={toKV(sec.bottom as { etiqueta: string; valor: number }[])} color={C.sun} empty="Sin ventas en el periodo." format={(n) => `${num(n)} u.`} />
+                </ChartCard>
+              </div>
+            </div>
+          </Section>
+        ))}
 
       <p className="mt-6 text-xs text-ink/50">Montos en pesos colombianos (COP). En los ejes, «mil» son miles y «M» millones.</p>
     </div>
