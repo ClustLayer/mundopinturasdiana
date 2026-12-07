@@ -75,3 +75,12 @@ export function qs(o: Record<string, string | undefined>) {
   const s = q.toString()
   return s ? `?${s}` : ""
 }
+
+/** Parámetros de URL para react-router (sin prefijo ?). */
+export function filtersToParams(f: Pick<Filters, "sede" | "desde" | "hasta">): URLSearchParams {
+  const p = new URLSearchParams()
+  if (f.sede) p.set("sede", f.sede)
+  p.set("desde", f.desde)
+  p.set("hasta", f.hasta)
+  return p
+}

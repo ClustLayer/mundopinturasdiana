@@ -32,10 +32,12 @@ export async function procesarReporte(f: Filters): Promise<{
   usosRestantesHoy: number
   fechaDatosHasta: string
   fuente: string
+  reporte: ReporteAnalitica
 }> {
   const r = await api("/api/v1/analitica/procesar/", {
     method: "POST",
     body: JSON.stringify({ sede: f.sede || null, desde: f.desde, hasta: f.hasta }),
+    timeoutMs: 180_000,
   })
   if (!r.ok) {
     const err = await r.json().catch(() => ({}))
@@ -44,14 +46,37 @@ export async function procesarReporte(f: Filters): Promise<{
   return r.json()
 }
 
+export async function limpiarCache(f: Filters) {
+  const r = await api("/api/v1/analitica/limpiar/", {
+    method: "POST",
+    body: JSON.stringify({ sede: f.sede || null, desde: f.desde, hasta: f.hasta }),
+  })
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({}))
+    throw new Error((err as { mensaje?: string }).mensaje || "No se pudo limpiar la caché.")
+  }
+  return r.json()
+}
+
 export async function downloadPdf(f: Filters, fileName: string) {
-  const r = await api(`/api/v1/analitica/reporte.pdf/?${q(f)}`)
-  if (!r.ok) throw new Error("No se pudo descargar el PDF.")
+  const r = await api(`/api/v1/analitica/reporte.pdf/?${q(f)}`, { timeoutMs: 120_000 })
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({}))
+    throw new Error((err as { mensaje?: string }).mensaje || "No se pudo descargar el PDF.")
+  }
   const blob = await r.blob()
+  const head = new Uint8Array(await blob.slice(0, 4).arrayBuffer())
+  const sig = String.fromCharCode(...head)
+  if (sig !== "%PDF") {
+    throw new Error("El servidor no devolvió un PDF válido. Procesa la analítica e intenta de nuevo.")
+  }
   const url = URL.createObjectURL(blob)
   const a = document.createElement("a")
   a.href = url
   a.download = fileName
+  a.rel = "noopener"
+  document.body.appendChild(a)
   a.click()
+  a.remove()
   URL.revokeObjectURL(url)
 }

@@ -1,8 +1,8 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest"
-import { encolarInteraccion } from "./interaction-tracker"
 
 describe("interaction-tracker", () => {
   beforeEach(() => {
+    vi.resetModules()
     vi.useFakeTimers()
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true }))
   })
@@ -14,6 +14,7 @@ describe("interaction-tracker", () => {
 
   it("no envía con tracking desactivado (D-A6)", async () => {
     vi.stubEnv("VITE_TRACKING_WHATSAPP_PROMO_ENABLED", "false")
+    const { encolarInteraccion } = await import("./interaction-tracker")
     encolarInteraccion({ boton: "whatsapp_promo", pantalla: "home", id_promocion: 3 })
     await vi.advanceTimersByTimeAsync(2000)
     expect(fetch).not.toHaveBeenCalled()
@@ -21,6 +22,7 @@ describe("interaction-tracker", () => {
 
   it("agrupa clics y envía lote al backend", async () => {
     vi.stubEnv("VITE_TRACKING_WHATSAPP_PROMO_ENABLED", "true")
+    const { encolarInteraccion } = await import("./interaction-tracker")
     encolarInteraccion({ boton: "whatsapp_promo", pantalla: "home", id_promocion: 3 })
     await vi.advanceTimersByTimeAsync(1300)
     expect(fetch).toHaveBeenCalledTimes(1)
