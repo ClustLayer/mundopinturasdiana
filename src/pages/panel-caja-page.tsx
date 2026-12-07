@@ -3,6 +3,7 @@ import { CashModule } from "../components/panel/cash-module"
 import { puedeAccion } from "../features/accesos/logic"
 import { useAccesos } from "../features/accesos/accesos-provider"
 import { bogotaDay, money } from "../features/caja/format"
+import { parseCuadre } from "../features/caja/parse-cuadre"
 import type { ConceptoMov, CuadreCaja, MovimientoCaja } from "../features/caja/types"
 import { toast } from "../features/en-desarrollo"
 import { api, mensajeDe } from "../shared/api"
@@ -46,8 +47,7 @@ export function PanelCajaPage() {
     if (!idSede) return
     const r = await api(`/api/v1/caja/reporte/cuadre/?id_sede=${idSede}`)
     if (!r.ok) return
-    const d = (await r.json()) as CuadreCaja
-    setCuadre(d)
+    setCuadre(parseCuadre(await r.json()))
   }, [idSede])
 
   const cargarMovs = useCallback(async () => {
