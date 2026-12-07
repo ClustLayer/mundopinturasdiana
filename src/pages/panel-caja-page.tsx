@@ -94,10 +94,7 @@ export function PanelCajaPage() {
 
   useEffect(() => {
     if (!idSede) return
-    void api("/api/v1/caja/jornada/apertura/", {
-      method: "POST",
-      body: JSON.stringify({ id_sede: Number(idSede), fecha: bogotaDay() }),
-    }).then(() => void cargarCuadre())
+    void cargarCuadre()
   }, [idSede, cargarCuadre])
 
   const refrescar = () => {
@@ -106,7 +103,13 @@ export function PanelCajaPage() {
   }
 
   const onCreate = async (body: Parameters<typeof CashModule>[0]["onCreate"] extends (b: infer B) => unknown ? B : never) => {
-    const r = await api("/api/v1/caja/movimientos/gastos-ahorros/", { method: "POST", body: JSON.stringify(body) })
+    const payload = {
+      ...body,
+      tipo: body.tipo_movimiento,
+      id_concepto_movimiento: body.id_concepto_movimiento,
+      descripcion: body.detalle,
+    }
+    const r = await api("/api/v1/caja/movimientos/gastos-ahorros/", { method: "POST", body: JSON.stringify(payload) })
     const msg = await mensajeDe(r)
     if (!r.ok) {
       toast(msg || "No fue posible registrar el movimiento.")
@@ -152,7 +155,7 @@ export function PanelCajaPage() {
         Elige un concepto para precargar categoría, valor y detalle; todo es editable. Las transferencias quedan bloqueadas.
       </p>
       <p className="mt-3 rounded-xl border-2 border-cyan/25 bg-cyan/5 px-4 py-2 text-sm font-semibold text-plum" role="status" aria-live="polite">
-        Cuadre en vivo · efectivo esperado: {money(cuadre.efectivo_esperado)}
+        Cuadre en vivo · jornada {cuadre.fecha} · efectivo esperado: {money(cuadre.efectivo_esperado)}
       </p>
       <div className="mt-8">
         <CashModule

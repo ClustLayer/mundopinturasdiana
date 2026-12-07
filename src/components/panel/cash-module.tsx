@@ -98,6 +98,7 @@ export function CashModule({
     if (jornadaCerrada || !puedeEditar) return
     const valor = Number(amount)
     if (!idSede || valor < 1) return
+    if (category !== "adicion" && !concept) return
     await run(async () => {
       const ok = await onCreate({
         id_sede: Number(idSede),
