@@ -512,7 +512,6 @@ const OBLIG_PRODUCTO: { key: keyof typeof vacio; label: string }[] = [
   { key: "id_marca", label: "Marca" },
   { key: "id_tipo_producto", label: "Tipo" },
   { key: "unidad_medida", label: "Unidad de medida" },
-  { key: "precio_compra", label: "Precio de compra" },
   { key: "precio_venta", label: "Precio de venta" },
   { key: "iva_porcentaje", label: "IVA" },
   { key: "stock_minimo", label: "Stock mínimo" },
@@ -618,14 +617,17 @@ function ProductoForm({ id, catalogos, onClose, onSaved }: { id: number | null; 
   const guardar = () =>
     run(async () => {
       if (!validar()) return
-      if (Number(f.precio_venta) < Number(f.precio_compra) && !window.confirm("El precio de venta es menor al precio de compra. ¿Desea continuar?")) return
+      const compraNum = Number(f.precio_compra || 0)
+      if (compraNum > 0 && Number(f.precio_venta) < compraNum && !window.confirm("El precio de venta es menor al último precio de compra (inventario). ¿Desea continuar?")) return
       let motivo = ""
       const body = {
-        ...f,
+        codigo_producto: f.codigo_producto,
+        codigo_barras: f.codigo_barras,
+        nombre: f.nombre,
+        descripcion: f.descripcion,
         id_categoria: Number(f.id_categoria),
         id_marca: Number(f.id_marca),
         id_tipo_producto: Number(f.id_tipo_producto),
-        precio_compra: f.precio_compra,
         precio_venta: f.precio_venta,
         iva_porcentaje: f.iva_porcentaje,
         stock_minimo: Number(f.stock_minimo),
@@ -637,7 +639,7 @@ function ProductoForm({ id, catalogos, onClose, onSaved }: { id: number | null; 
         const actual = await api(`/api/v1/catalogo/productos/${id}/`)
         if (actual.ok) {
           const d = (await actual.json()) as Detalle
-          const cambio = String(d.precio_compra) !== String(f.precio_compra) || String(d.precio_venta) !== String(f.precio_venta) || String(d.iva_porcentaje) !== String(f.iva_porcentaje)
+          const cambio = String(d.precio_venta) !== String(f.precio_venta) || String(d.iva_porcentaje) !== String(f.iva_porcentaje)
           if (cambio) {
             motivo = window.prompt("Motivo del cambio") || ""
             if (!motivo.trim()) {
@@ -692,7 +694,10 @@ function ProductoForm({ id, catalogos, onClose, onSaved }: { id: number | null; 
         <Select required invalid={invalid.has("unidad_medida")} label="Unidad de medida" value={f.unidad_medida} onChange={(v) => setF({ ...f, unidad_medida: v })} options={catalogos.unidades.map((u) => ({ v: u, l: u }))} />
         <Select required invalid={invalid.has("origen")} label="Origen" value={f.origen} onChange={(v) => setF({ ...f, origen: v })} options={[{ v: "comprado", l: "Comprado (proveedor)" }, { v: "fabricado", l: "Fabricado en empresa" }]} />
         <p className="text-xs text-ink/60 md:col-span-2">Comprado: se adquiere a un proveedor. Fabricado: se produce en la empresa.</p>
-        <Field required invalid={invalid.has("precio_compra")} label="Precio de compra" placeholder="0.00" value={f.precio_compra} onChange={(v) => setF({ ...f, precio_compra: v })} />
+        <FieldLabel label="Último precio de compra" className="md:col-span-1">
+          <input className={input + " bg-plum-soft/40"} readOnly value={f.precio_compra || "0.00"} title="Se actualiza al registrar entradas de inventario" />
+          <p className="mt-1 text-xs text-ink/55">Registrado en inventario (solo lectura).</p>
+        </FieldLabel>
         <Field required invalid={invalid.has("precio_venta")} label="Precio de venta" placeholder="0.00" value={f.precio_venta} onChange={(v) => setF({ ...f, precio_venta: v })} />
         <Field required invalid={invalid.has("iva_porcentaje")} label="IVA (%)" placeholder="19" value={f.iva_porcentaje} onChange={(v) => setF({ ...f, iva_porcentaje: v })} />
         <Field required invalid={invalid.has("stock_minimo")} label="Stock mínimo" placeholder="0" value={f.stock_minimo} onChange={(v) => setF({ ...f, stock_minimo: v })} />

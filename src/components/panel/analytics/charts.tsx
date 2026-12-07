@@ -1,4 +1,5 @@
 /** Gráficos SVG para analítica (paridad demo). */
+import type { ReactElement } from "react"
 import { formatCOPClient } from "../../../lib/format"
 
 export const C = { plum: "#4A154B", magenta: "#E11D74", cyan: "#00ACC1", sun: "#ffc93c", paper: "#fffaf4", ink: "#1b1220" }
@@ -262,19 +263,22 @@ export function Donut({ items, format = cop }: { items: { k: string; v: number }
     r = 48,
     cx = 100,
     cy = 100
-  let a0 = -Math.PI / 2
-  const paths = shown.map((i, idx) => {
+  const paths: ReactElement[] = []
+  let angle = -Math.PI / 2
+  const p = (rad: number, a: number) => `${cx + rad * Math.cos(a)} ${cy + rad * Math.sin(a)}`
+  for (let idx = 0; idx < shown.length; idx++) {
+    const i = shown[idx]
+    const a0 = angle
     const a1 = a0 + (i.v / total) * Math.PI * 2 - (shown.length === 1 ? 0.0001 : 0)
     const large = a1 - a0 > Math.PI ? 1 : 0
-    const p = (rad: number, a: number) => `${cx + rad * Math.cos(a)} ${cy + rad * Math.sin(a)}`
     const d = `M${p(R, a0)} A${R} ${R} 0 ${large} 1 ${p(R, a1)} L${p(r, a1)} A${r} ${r} 0 ${large} 0 ${p(r, a0)} Z`
-    a0 = a1
-    return (
+    angle = a1
+    paths.push(
       <path key={i.k} d={d} fill={PIE_COLORS[idx % PIE_COLORS.length]}>
         <title>{`${i.k}: ${format(i.v)}`}</title>
-      </path>
+      </path>,
     )
-  })
+  }
   return (
     <div className="flex flex-wrap items-center gap-6">
       <svg viewBox="0 0 200 200" className="size-44 shrink-0" role="img" aria-label="Distribución de gastos por categoría">

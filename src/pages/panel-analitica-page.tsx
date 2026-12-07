@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react"
+import { startTransition, useEffect, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import { BarChart3, Cpu, Download, Eraser, Loader2 } from "lucide-react"
 import { toast } from "../features/en-desarrollo"
@@ -52,8 +52,10 @@ export function PanelAnaliticaPage() {
   const [pdfBusy, setPdfBusy] = useState(false)
 
   useEffect(() => {
-    setDraft(parseFilters(params))
-    setReporte(null)
+    startTransition(() => {
+      setDraft(parseFilters(params))
+      setReporte(null)
+    })
   }, [params])
 
   useEffect(() => {
@@ -111,21 +113,20 @@ export function PanelAnaliticaPage() {
   const listo = asListo(reporte)
   const sinProc = !listo
   const atajoActivo = presets().find((p) => p.desde === f.desde && p.hasta === f.hasta)?.id
-  const graf = listo?.graficos ?? {}
-  const ventasSerie = graf.ventasPorPeriodo as SeriePeriodo[] | undefined
-  const gastosSerie = graf.gastosPorPeriodo as SeriePeriodo[] | undefined
-  const labels = useMemo(() => labelsFromSeries(ventasSerie), [ventasSerie])
-  const flags = useMemo(() => flagsFromSeries(ventasSerie), [ventasSerie])
+  const ventasSerie = listo?.graficos?.ventasPorPeriodo as SeriePeriodo[] | undefined
+  const gastosSerie = listo?.graficos?.gastosPorPeriodo as SeriePeriodo[] | undefined
+  const cambioPctSerie = listo?.graficos?.cambioPct as
+    | { etiqueta: string; ventasPct?: number | null; gastosPct?: number | null; evento?: boolean }[]
+    | undefined
+  const labels = labelsFromSeries(ventasSerie)
+  const flags = flagsFromSeries(ventasSerie)
   const per = f.monthly ? "mes" : "periodo"
-  const cambioRows = useMemo(() => {
-    const raw = (graf.cambioPct as { etiqueta: string; ventasPct?: number | null; gastosPct?: number | null; evento?: boolean }[]) ?? []
-    return raw.map((r) => ({
-      label: r.etiqueta,
-      ventas: r.ventasPct ?? null,
-      gastos: r.gastosPct ?? null,
-      flag: Boolean(r.evento),
-    }))
-  }, [graf.cambioPct])
+  const cambioRows = (cambioPctSerie ?? []).map((r) => ({
+    label: r.etiqueta,
+    ventas: r.ventasPct ?? null,
+    gastos: r.gastosPct ?? null,
+    flag: Boolean(r.evento),
+  }))
 
   const inv = listo?.inventario ?? {}
   const dev = listo?.devoluciones ?? {}
@@ -134,7 +135,8 @@ export function PanelAnaliticaPage() {
   const sitioBloqueado = sitio.estado === "bloqueado" || sitio.estado === "no_disponible"
 
   const tablaRows = (listo?.tablaMensual ?? []) as Parameters<typeof MonthTable>[0]["rows"]
-  const miniCats = (graf.miniCategorias as { categoria: string; unidades?: number; items?: { etiqueta: string; valor: number }[] }[]) ?? []
+  const graficos = listo?.graficos ?? {}
+  const miniCats = (graficos.miniCategorias as { categoria: string; unidades?: number; items?: { etiqueta: string; valor: number }[] }[]) ?? []
 
   const onPdf = async () => {
     if (!listo) {
@@ -327,7 +329,7 @@ export function PanelAnaliticaPage() {
             <ChangeBars rows={cambioRows} />
           </ChartCard>
           <ChartCard title="Gastos por categoría" caption="Qué proporción del gasto del periodo corresponde a cada categoría de caja.">
-            <Donut items={toKV(graf.gastosPorCategoria as { etiqueta: string; valor: number }[])} />
+            <Donut items={toKV(graficos.gastosPorCategoria as { etiqueta: string; valor: number }[])} />
           </ChartCard>
         </Section>
       )}
@@ -336,13 +338,13 @@ export function PanelAnaliticaPage() {
         <Section title="Productos" blurb="Unidades vendidas de productos normales (ya descontadas las devoluciones).">
           <div className="grid gap-5 lg:grid-cols-2">
             <ChartCard title="Unidades por categoría" caption="Qué categorías mueven más volumen en el periodo.">
-              <HBars items={toKV(graf.unidadesPorCategoria as { etiqueta: string; valor: number }[])} color={C.cyan} />
+              <HBars items={toKV(graficos.unidadesPorCategoria as { etiqueta: string; valor: number }[])} color={C.cyan} />
             </ChartCard>
             <ChartCard title="Más vendidos (Top 10)" caption="Los productos con más unidades vendidas.">
-              <HBars items={toKV(graf.topProductos as { etiqueta: string; valor: number }[])} color={C.magenta} />
+              <HBars items={toKV(graficos.topProductos as { etiqueta: string; valor: number }[])} color={C.magenta} />
             </ChartCard>
             <ChartCard title="Menos vendidos (10 últimos)" caption="Menor salida entre los que sí se vendieron.">
-              <HBars items={toKV(graf.bottomProductos as { etiqueta: string; valor: number }[])} color={C.sun} />
+              <HBars items={toKV(graficos.bottomProductos as { etiqueta: string; valor: number }[])} color={C.sun} />
             </ChartCard>
           </div>
           {miniCats.length > 0 && (
