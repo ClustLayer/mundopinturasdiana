@@ -89,3 +89,13 @@ export function initInteractionTracker(): void {
     if (document.visibilityState === "hidden") void vaciarCola()
   })
 }
+
+/** Solo pruebas: limpia cola y timers del singleton de módulo. */
+export function resetInteractionTrackerForTests(): void {
+  cola.length = 0
+  if (timer !== undefined) {
+    window.clearTimeout(timer)
+    timer = undefined
+  }
+  instalado = false
+}

@@ -29,6 +29,8 @@ export function parseCuadre(raw: unknown): CuadreCaja {
       efectivo_esperado: num(r.efectivo_esperado),
       ventas_registrada: r.venta_registrada != null,
       cantidad_ventas: 0,
+      version_fila: num(r.version_fila),
+      id_reporte_diario: num(r.id_reporte_diario),
     }
   }
   return {
@@ -50,5 +52,7 @@ export function parseCuadre(raw: unknown): CuadreCaja {
     efectivo_esperado: num(d.efectivo_esperado),
     ventas_registrada: Boolean(d.ventas_registrada),
     cantidad_ventas: num(d.cantidad_ventas),
+    version_fila: num(d.version_fila),
+    id_reporte_diario: num(d.id_reporte_diario),
   }
 }

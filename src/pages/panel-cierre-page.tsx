@@ -81,7 +81,11 @@ export function PanelCierrePage() {
     return true
   }
 
-  const onCierre = async (body: { efectivo_contado: number; observaciones: string }) => {
+  const onCierre = async (body: {
+    efectivo_declarado: number
+    observaciones: string
+    version_fila?: number
+  }) => {
     const r = await api("/api/v1/caja/reporte/cierre/", {
       method: "POST",
       body: JSON.stringify({ id_sede: Number(idSede), fecha: bogotaDay(), ...body }),

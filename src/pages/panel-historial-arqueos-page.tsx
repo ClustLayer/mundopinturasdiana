@@ -159,7 +159,6 @@ export function PanelHistorialArqueosPage() {
               <th className="text-right">Entrega</th>
               <th className="text-right">Esperado</th>
               <th className="text-right">Contado</th>
-              <th className="text-right">Diferencia</th>
               <th className="pl-4 text-center">Acciones</th>
             </tr>
           </thead>
@@ -172,7 +171,6 @@ export function PanelHistorialArqueosPage() {
                 <td className="text-right">{money(h.entrega)}</td>
                 <td className="text-right">{money(h.efectivo_esperado)}</td>
                 <td className="text-right">{money(h.efectivo_declarado)}</td>
-                <td className={`text-right font-bold ${Number(h.diferencia) === 0 ? "text-emerald-700" : "text-rose-600"}`}>{money(h.diferencia)}</td>
                 <td className="pl-4">
                   <div className="flex items-center justify-center gap-2">
                     <button

@@ -28,9 +28,11 @@ const TONE: Record<string, { text: string; chip: string; sign: string }> = {
   transferencia: { text: "text-sky-700", chip: "bg-sky-100 text-sky-800", sign: "−" },
 }
 
+export type TabMovimientos = "todos" | "gasto" | "ahorro" | "adicion" | "transferencia"
+
 type Props = {
-  tab: "gasto" | "ahorro"
-  onTab: (t: "gasto" | "ahorro") => void
+  tab: TabMovimientos
+  onTab: (t: TabMovimientos) => void
   movements: MovimientoCaja[]
   concepts: ConceptoMov[]
   sedes: { id_sede: number; nombre: string }[]
@@ -172,25 +174,27 @@ export function CashModule({
       <Panel
         title="Movimientos de la jornada"
         action={
-          <div className="flex gap-1 rounded-full bg-plum-soft p-1 text-xs font-bold" role="tablist" aria-label="Tipo de planilla">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "gasto"}
-              className={`rounded-full px-3 py-1 ${tab === "gasto" ? "bg-plum text-white" : "text-plum"}`}
-              onClick={() => onTab("gasto")}
-            >
-              Gastos
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "ahorro"}
-              className={`rounded-full px-3 py-1 ${tab === "ahorro" ? "bg-plum text-white" : "text-plum"}`}
-              onClick={() => onTab("ahorro")}
-            >
-              Ahorros
-            </button>
+          <div className="flex flex-wrap gap-1 rounded-full bg-plum-soft p-1 text-xs font-bold" role="tablist" aria-label="Filtrar movimientos">
+            {(
+              [
+                ["todos", "Todos"],
+                ["gasto", "Gastos"],
+                ["ahorro", "Ahorros"],
+                ["adicion", "Adiciones"],
+                ["transferencia", "Transf."],
+              ] as const
+            ).map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={tab === k}
+                className={`rounded-full px-3 py-1 ${tab === k ? "bg-plum text-white" : "text-plum"}`}
+                onClick={() => onTab(k)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
         }
       >

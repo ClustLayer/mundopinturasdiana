@@ -34,7 +34,7 @@ export function PanelCajaPage() {
   const acciones = accionesModulo("caja")
   const puedeCrear = puedeAccion(acciones, "Crear")
   const puedeEditar = puedeAccion(acciones, "Editar")
-  const [tab, setTab] = useState<"gasto" | "ahorro">("gasto")
+  const [tab, setTab] = useState<"todos" | "gasto" | "ahorro" | "adicion" | "transferencia">("todos")
   const [sedes, setSedes] = useState<{ id_sede: number; nombre: string }[]>([])
   const [idSede, setIdSede] = useState("")
   const [conceptos, setConceptos] = useState<ConceptoMov[]>([])
@@ -91,11 +91,6 @@ export function PanelCajaPage() {
     const t = window.setInterval(() => void cargarCuadre(), 12_000)
     return () => window.clearInterval(t)
   }, [cargarCuadre])
-
-  useEffect(() => {
-    if (!idSede) return
-    void cargarCuadre()
-  }, [idSede, cargarCuadre])
 
   const refrescar = () => {
     void cargarMovs()
