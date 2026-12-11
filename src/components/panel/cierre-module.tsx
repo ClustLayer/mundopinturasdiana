@@ -8,7 +8,7 @@ type Props = {
   onSaveBase: (base: number) => Promise<boolean>
   onSaveEntrega: (entrega: number, nota: string) => Promise<boolean>
   onVentaRegistrada: (registrada: boolean) => Promise<boolean>
-  onCierre: (body: { efectivo_contado: number; observaciones: string }) => Promise<boolean>
+  onCierre: (body: { efectivo_declarado: number; observaciones: string; version_fila?: number }) => Promise<boolean>
   puedeCerrar: boolean
 }
 
@@ -21,13 +21,8 @@ export function CierreModule({ cuadre, onSaveBase, onSaveEntrega, onVentaRegistr
   const [notes, setNotes] = useState("")
   const [ask, setAsk] = useState(false)
   const { run, pending } = useDo()
-  const expected =
-  cuadre.efectivo_esperado ||
-    base +
-      cuadre.ventas_efectivo +
-      cuadre.adiciones -
-      (cuadre.gastos + cuadre.ahorros + cuadre.transferencias) -
-      delivery
+  const expected = cuadre.efectivo_esperado
+  const entregaLinea = closed ? cuadre.entrega : delivery
   const diff = (Number(counted) || 0) - expected
   const row = (l: string, v: number, sign = "") => (
     <div className="flex justify-between py-2 text-sm">
@@ -83,7 +78,7 @@ export function CierreModule({ cuadre, onSaveBase, onSaveEntrega, onVentaRegistr
             {row("Gastos", cuadre.gastos, "− ")}
             {row("Ahorros", cuadre.ahorros, "− ")}
             {row("Transferencias (bloqueadas)", cuadre.transferencias, "− ")}
-            {row("Entrega", delivery, "− ")}
+            {row("Entrega", entregaLinea, "− ")}
             <div className="flex justify-between py-3">
               <dt className="font-extrabold text-plum">Efectivo esperado</dt>
               <dd className="font-display text-2xl font-extrabold text-plum">{money(expected)}</dd>
@@ -151,7 +146,11 @@ export function CierreModule({ cuadre, onSaveBase, onSaveEntrega, onVentaRegistr
         onNo={() => setAsk(false)}
         onYes={() =>
           void run(async () => {
-            const ok = await onCierre({ efectivo_contado: Number(counted), observaciones: notes })
+            const ok = await onCierre({
+              efectivo_declarado: Number(counted),
+              observaciones: notes,
+              version_fila: cuadre.version_fila,
+            })
             if (ok) setAsk(false)
           })
         }

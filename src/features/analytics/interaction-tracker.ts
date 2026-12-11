@@ -1,5 +1,9 @@
 import { API_URL } from "../../shared/api"
 
+function trackingWhatsappPromoEnabled(): boolean {
+  return import.meta.env.VITE_TRACKING_WHATSAPP_PROMO_ENABLED === "true"
+}
+
 export type InteraccionClick = {
   boton: string
   pantalla: string
@@ -31,6 +35,7 @@ function leerClick(el: HTMLElement): InteraccionClick | null {
 }
 
 export function encolarInteraccion(evento: InteraccionClick): void {
+  if (!trackingWhatsappPromoEnabled()) return
   cola.push(evento)
   if (cola.length >= MAX_BATCH) {
     void vaciarCola()
@@ -74,7 +79,7 @@ function onClick(ev: MouseEvent): void {
 }
 
 export function initInteractionTracker(): void {
-  if (instalado || typeof window === "undefined") return
+  if (!trackingWhatsappPromoEnabled() || instalado || typeof window === "undefined") return
   instalado = true
   document.addEventListener("click", onClick, true)
   window.addEventListener("pagehide", () => {
@@ -83,4 +88,14 @@ export function initInteractionTracker(): void {
   window.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") void vaciarCola()
   })
+}
+
+/** Solo pruebas: limpia cola y timers del singleton de módulo. */
+export function resetInteractionTrackerForTests(): void {
+  cola.length = 0
+  if (timer !== undefined) {
+    window.clearTimeout(timer)
+    timer = undefined
+  }
+  instalado = false
 }

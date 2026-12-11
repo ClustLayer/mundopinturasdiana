@@ -54,6 +54,8 @@ export type CuadreCaja = {
   efectivo_esperado: number
   ventas_registrada: boolean
   cantidad_ventas: number
+  id_reporte_diario?: number
+  version_fila?: number
 }
 
 export type CierreHistorial = {

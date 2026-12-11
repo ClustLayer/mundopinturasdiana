@@ -14,6 +14,7 @@ import { PanelClientesPage } from "./panel-clientes-page"
 import { PanelProveedoresPage } from "./panel-proveedores-page"
 import { PanelEventosPage } from "./panel-eventos-page"
 import { PanelPromocionesPage } from "./panel-promociones-page"
+import { PanelAnaliticaPage } from "./panel-analitica-page"
 import { PanelPosPage } from "./panel-pos-page"
 import { PanelVentasPage } from "./panel-ventas-page"
 import { PanelDomiciliosPage } from "./panel-domicilios-page"
@@ -279,6 +280,7 @@ export function PanelModulePage() {
   if (modulo === "tipos_producto" && (puedeModuloCatalogo("tipos_producto", puedeModulo) || accesosError))
     return <PanelCatalogoParamPage tipo="tipos" />
   if (modulo === "auditoria" && (puedeModulo("auditoria") || accesosError)) return <PanelAuditoriaPage />
+  if (modulo === "analitica" && (puedeModulo("analitica") || accesosError)) return <PanelAnaliticaPage />
   if (modulo === "cuenta") return <PanelCuentaPage />
   return (
     <section>

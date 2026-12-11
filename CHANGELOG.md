@@ -21,6 +21,7 @@ Versionado del portal: **MAJOR.SPRINT.EPIC_IN_SPRINT** (`1` = major, `2` = Sprin
 | **1.3.4** | Sprint 3 · Épica 16 (tienda pública y pedido WhatsApp — HU 88–93) |
 | **1.4.1** | Sprint 4 · Épica 11 (caja, cierre, conceptos e historial — HU 60–79) |
 | **1.4.2** | Sprint 4 · Épica 13 (auditoría de acceso) + Épica 21 (promociones y analítica de clics) |
+| **1.4.3** | Sprint 4 · Épica 15 (página analítica panel, API caché/procesar, tracking D-A6 off) |
 
 ---
 

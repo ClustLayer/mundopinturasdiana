@@ -3,6 +3,7 @@ import { CashModule } from "../components/panel/cash-module"
 import { puedeAccion } from "../features/accesos/logic"
 import { useAccesos } from "../features/accesos/accesos-provider"
 import { bogotaDay, money } from "../features/caja/format"
+import { parseCuadre } from "../features/caja/parse-cuadre"
 import type { ConceptoMov, CuadreCaja, MovimientoCaja } from "../features/caja/types"
 import { toast } from "../features/en-desarrollo"
 import { api, mensajeDe } from "../shared/api"
@@ -33,7 +34,7 @@ export function PanelCajaPage() {
   const acciones = accionesModulo("caja")
   const puedeCrear = puedeAccion(acciones, "Crear")
   const puedeEditar = puedeAccion(acciones, "Editar")
-  const [tab, setTab] = useState<"gasto" | "ahorro">("gasto")
+  const [tab, setTab] = useState<"todos" | "gasto" | "ahorro" | "adicion" | "transferencia">("todos")
   const [sedes, setSedes] = useState<{ id_sede: number; nombre: string }[]>([])
   const [idSede, setIdSede] = useState("")
   const [conceptos, setConceptos] = useState<ConceptoMov[]>([])
@@ -46,8 +47,7 @@ export function PanelCajaPage() {
     if (!idSede) return
     const r = await api(`/api/v1/caja/reporte/cuadre/?id_sede=${idSede}`)
     if (!r.ok) return
-    const d = (await r.json()) as CuadreCaja
-    setCuadre(d)
+    setCuadre(parseCuadre(await r.json()))
   }, [idSede])
 
   const cargarMovs = useCallback(async () => {
@@ -92,21 +92,19 @@ export function PanelCajaPage() {
     return () => window.clearInterval(t)
   }, [cargarCuadre])
 
-  useEffect(() => {
-    if (!idSede) return
-    void api("/api/v1/caja/jornada/apertura/", {
-      method: "POST",
-      body: JSON.stringify({ id_sede: Number(idSede), fecha: bogotaDay() }),
-    }).then(() => void cargarCuadre())
-  }, [idSede, cargarCuadre])
-
   const refrescar = () => {
     void cargarMovs()
     void cargarCuadre()
   }
 
   const onCreate = async (body: Parameters<typeof CashModule>[0]["onCreate"] extends (b: infer B) => unknown ? B : never) => {
-    const r = await api("/api/v1/caja/movimientos/gastos-ahorros/", { method: "POST", body: JSON.stringify(body) })
+    const payload = {
+      ...body,
+      tipo: body.tipo_movimiento,
+      id_concepto_movimiento: body.id_concepto_movimiento,
+      descripcion: body.detalle,
+    }
+    const r = await api("/api/v1/caja/movimientos/gastos-ahorros/", { method: "POST", body: JSON.stringify(payload) })
     const msg = await mensajeDe(r)
     if (!r.ok) {
       toast(msg || "No fue posible registrar el movimiento.")
@@ -152,7 +150,7 @@ export function PanelCajaPage() {
         Elige un concepto para precargar categoría, valor y detalle; todo es editable. Las transferencias quedan bloqueadas.
       </p>
       <p className="mt-3 rounded-xl border-2 border-cyan/25 bg-cyan/5 px-4 py-2 text-sm font-semibold text-plum" role="status" aria-live="polite">
-        Cuadre en vivo · efectivo esperado: {money(cuadre.efectivo_esperado)}
+        Cuadre en vivo · jornada {cuadre.fecha} · efectivo esperado: {money(cuadre.efectivo_esperado)}
       </p>
       <div className="mt-8">
         <CashModule
